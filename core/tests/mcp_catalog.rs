@@ -124,8 +124,16 @@ fn worktrees_search_scope_and_revocation() {
     .is_null());
     stop(single);
     let db = rusqlite::Connection::open(h.join(".airbase-desktop/catalog.sqlite3")).unwrap();
-    db.execute("DELETE FROM recent WHERE path=?", [a.to_str().unwrap()])
-        .unwrap();
+    // Registration resolves symlinks (e.g. /var -> /private/var on macOS).
+    let registered = fs::canonicalize(&a).unwrap();
+    assert_eq!(
+        db.execute(
+            "DELETE FROM recent WHERE path=?",
+            [registered.to_str().unwrap()],
+        )
+        .unwrap(),
+        1
+    );
     fs::remove_file(b.join(".airbase/project.json")).unwrap();
     for r in p {
         assert!(call(
