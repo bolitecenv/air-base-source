@@ -1,0 +1,27 @@
+{
+  "name": "air-base-desktop-ui",
+  "private": true,
+  "version": "0.2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@types/three": "^0.180.0",
+    "lucide-react": "^1.96.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "three": "^0.180.0",
+    "@air/sdk": "file:../sdk/typescript"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "prettier": "^3.10.3",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.7"
+  }
+}

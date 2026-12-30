@@ -1,0 +1,263 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  font:
+    14px/1.6 -apple-system,
+    BlinkMacSystemFont,
+    'Hiragino Sans',
+    sans-serif;
+  color: #152840;
+  background: #f5f7fa;
+}
+.shell {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  min-height: 100vh;
+}
+aside {
+  background: #12233b;
+  color: #c8d4e6;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 30px 15px;
+  height: 100vh;
+  position: sticky;
+  top: 0;
+  overflow: auto;
+}
+aside strong {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 0 12px 22px;
+  font-size: 21px;
+  color: white;
+  letter-spacing: 0.04em;
+}
+svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+aside strong svg {
+  width: 26px;
+  height: 26px;
+  color: #80bbff;
+}
+h4,
+small {
+  font:
+    600 11px/1.5 ui-monospace,
+    monospace;
+  color: #65809e;
+  letter-spacing: 0.08em;
+}
+h4 {
+  margin: 24px 12px 4px;
+}
+aside small {
+  margin: auto 12px 0;
+  padding-top: 28px;
+}
+button,
+select,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+  border-radius: 8px;
+  border: 1px solid #d7e0eb;
+  background: white;
+  padding: 9px 12px;
+  min-width: 0;
+}
+input:not([type='checkbox']),
+textarea,
+select {
+  width: 100%;
+}
+button {
+  cursor: pointer;
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  font-weight: 550;
+  white-space: nowrap;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+button:hover:not(:disabled) {
+  background: #e8effa;
+  color: #1449ba;
+}
+aside button {
+  background: none;
+  border: none;
+  overflow: hidden;
+}
+aside button[aria-current='true'] {
+  background: #284364;
+  color: white;
+}
+main {
+  width: 100%;
+  max-width: 1280px;
+  margin: auto;
+  margin-top: 0;
+  padding: 38px clamp(24px, 4vw, 64px);
+  overflow-wrap: anywhere;
+}
+header,
+.row,
+.metrics {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 15px 0;
+}
+header > div,
+.grow,
+h2,
+label {
+  flex: 1;
+  min-width: 0;
+}
+h1 {
+  font-size: 31px;
+  letter-spacing: -0.03em;
+  margin: 4px 0;
+}
+h2 {
+  font-size: 19px;
+  margin: 24px 0 16px;
+}
+p,
+summary {
+  color: #5c708a;
+  margin: 4px 0;
+}
+summary {
+  cursor: pointer;
+  font-size: 12px;
+}
+.panel,
+.metrics button,
+.notice,
+[role='alert'],
+pre {
+  border-radius: 14px;
+  background: white;
+  border: 1px solid #dee5ef;
+  padding: 18px 22px;
+  margin: 12px 0;
+  box-shadow: 0 3px 8px #162d4804;
+}
+.panel .row:first-child {
+  margin-top: 0;
+}
+.panel .row:last-child {
+  margin-bottom: 0;
+}
+.metrics button {
+  flex: 1;
+  justify-content: space-between;
+  color: #5b728b;
+}
+.metrics b {
+  font-size: 24px;
+  color: #154fc4;
+}
+label {
+  display: grid;
+  gap: 6px;
+  color: #536882;
+  font-weight: 550;
+  margin: 12px 0;
+}
+.dep {
+  display: inline-flex;
+  margin: 6px 20px 0 0;
+}
+.primary {
+  background: #205cdb;
+  color: white;
+  border-color: transparent;
+}
+.notice,
+pre {
+  background: #e6f1ff;
+  color: #235796;
+  max-height: 280px;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+[role='alert'] {
+  background: #fff1ea;
+  color: #a03714;
+}
+fieldset {
+  border: 0;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+}
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: #101e35aa;
+  display: grid;
+  place-items: center;
+  z-index: 10;
+}
+.overlay .panel {
+  max-width: 520px;
+  overflow-wrap: anywhere;
+}
+.overlay .large {
+  max-width: 90vw;
+  width: 1024px;
+}
+.stage {
+  position: relative;
+  background: #192d48;
+  border-radius: 10px;
+  color: white;
+  height: 66vh;
+  overflow: hidden;
+}
+.stage .scene {
+  position: absolute;
+  inset: 0;
+}
+.stage button {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  color: #123456;
+}
+.overlay .connections {
+  width: min(800px, 94vw);
+  max-width: none;
+  max-height: 92vh;
+  overflow: auto;
+  padding: 18px 26px;
+}
+.connections h2 { margin: 0; }
+.connections .product {
+  display: grid;
+  grid-template-columns: 135px minmax(0, 1fr) 110px;
+  gap: 10px;
+  padding: 12px 0;
+  border-bottom: 1px solid #e0e7ef;
+  align-items: center;
+}
+.connections span, .connections p { color: #526982; font-size: 13px; }
+.connections b { text-align: right; color: #526982; font-size: 12px; }
+.connections .ready { color: #11735c; }
+.connections textarea { width: 100%; font: 13px/1.5 ui-monospace,monospace; background: #f5f8fc; }
+.connections label select { width: 100%; }
+.connections .row > select { flex: none; width: 114px; margin-top: 26px; }
