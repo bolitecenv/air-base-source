@@ -11,10 +11,17 @@ use std::{
 };
 use uuid::Uuid;
 mod bridge;
+pub mod archive;
+pub mod design;
+pub mod intent;
+pub mod recognition;
+pub mod review;
 mod dev_mcp;
 pub mod integrations;
 pub mod mcp;
 pub mod products;
+pub mod publication;
+pub mod showcase;
 pub use integrations::*;
 
 pub use air_sdk::{Manifest, Module, Part};
@@ -152,6 +159,8 @@ pub fn detect(base: &Path) -> Result<Vec<Module>> {
                 | "sdkconfig"
         ) || lower.ends_with(".ino")
             || lower.ends_with(".bin")
+            || (lower.split('/').any(|s| matches!(s, "firmware" | "src" | "main"))
+                && matches!(name.rsplit('.').next(), Some("c" | "cpp" | "rs" | "h" | "hpp")))
         {
             "code"
         } else {
@@ -195,6 +204,13 @@ pub fn load(base: &Path) -> Result<(Manifest, String)> {
             String::new(),
         )
     };
+    if rev.is_empty() {
+        if intent::exists(base) {
+            if let Ok(product)=intent::initial(base){v["product"]=product}
+        } else if let Some(candidate) = recognition::discover(base) {
+            v["product"] = candidate;
+        }
+    }
     ensure!(v.is_object(), "JSON object required");
     let version = v["schema_version"].as_str().unwrap_or("1.0");
     ensure!(matches!(version, "1.0" | "2.0"), "未対応のプロジェクト形式");
@@ -258,6 +274,10 @@ pub fn validate(base: &Path, m: &Manifest) -> Result<()> {
 }
 pub fn save(base: &Path, m: &Manifest, rev: &str) -> Result<()> {
     validate(base, m)?;
+    if rev.is_empty() && intent::exists(base) {
+        let p=intent::initial(base)?;
+        ensure!(m.extra.get("product").is_some_and(|v|v["intentHash"]==p["intentHash"]),"air-design.json が更新されました。再読込してください");
+    }
     let p = meta(base)?;
     let dir = p.parent().unwrap();
     fs::create_dir_all(dir)?;
@@ -369,16 +389,18 @@ pub fn hashes(base: &Path, m: &Manifest) -> Result<BTreeMap<String, String>> {
 }
 pub fn bom(m: &Manifest, count: u32) -> Result<Value> {
     ensure!(count > 0, "製造数が必要です");
-    let mut totals = BTreeMap::<(&str, &str), u64>::new();
+    let mut totals = BTreeMap::<(&str, &str, &str, &str, &str), u64>::new();
     for p in &m.parts {
-        let n = totals.entry((&p.mpn, &p.supplier)).or_default();
+        ensure!(p.qty>0 && !p.mpn.trim().is_empty(), "部品の数量・型番を確認してください");
+        let unit = if p.unit.is_empty() { "個" } else { &p.unit };
+        let n = totals.entry((&p.mpn, &p.supplier, unit, &p.purchase_url, &p.reference)).or_default();
         *n = n
             .checked_add(p.qty as u64 * count as u64 + p.spare as u64)
             .context("数量超過")?
     }
     let rows: Vec<_> = totals
         .into_iter()
-        .map(|((mpn, supplier), qty)| json!({"mpn":mpn,"supplier":supplier,"qty":qty}))
+        .map(|((mpn, supplier, unit, purchase_url, reference), qty)| json!({"mpn":mpn,"supplier":supplier,"qty":qty,"unit":unit,"purchase_url":purchase_url,"reference":reference}))
         .collect();
     Ok(json!({"ebom":m.parts,"mbom":rows,"units":count}))
 }
@@ -406,12 +428,20 @@ pub fn recent() -> Result<Value> {
 pub fn inspect(base: &Path) -> Result<Value> {
     let (m, rev) = load(base)?;
     let h = hashes(base, &m)?;
+    let stamp = if h.is_empty() || h.values().any(String::is_empty) {
+        String::new()
+    } else {
+        digest(&serde_json::to_vec(&(&h, &m.primary_mcu))?)
+    };
     let affected: Vec<_> = h
         .iter()
         .filter(|(id, v)| v.is_empty() || m.reviewed.get(*id) != Some(*v))
         .map(|(id, _)| id)
         .collect();
     Ok(
-        json!({"path":base,"manifest":m,"revision":rev,"hashes":h,"affected":affected,"git":status(base),"remote":remote(base).ok()}),
+        json!({"intent":intent::state(base,m.extra.get("product").unwrap_or(&Value::Null)),"sources":design::sources(base).unwrap_or_default(),"path":base,"manifest":m,"revision":rev,"hashes":h,"stamp":stamp,"affected":affected,"git":status(base),"remote":remote(base).ok()}),
     )
 }
+pub mod release;
+pub mod approval;
+pub mod client_setup;

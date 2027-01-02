@@ -42,7 +42,7 @@ jobs:
                   capture_output=True, text=True, check=True, timeout=20, env={**os.environ,"HOME":home})
               init, listing, catalog = [json.loads(line)["result"] for line in out.stdout.splitlines()]
               assert init["serverInfo"]["name"] == "airbase"
-              assert len(listing["tools"]) == 14
+              assert len(listing["tools"]) >= 18
               assert json.loads(catalog["content"][0]["text"])["projects"] == []
           PYTHON
       - run: |

@@ -15,3 +15,5 @@ make test
 [ビルドと操作](docs/desktop.md) ・ [サンプル](examples/robot.project.json) ・ [テスト](TESTING.md) ・ [ライセンス](LICENSE)
 
 登録は手元のフォルダに .airbase/project.json を作成します。Git の push や作品公開は別操作です。MCP には必要なプロジェクトだけを公開してください。
+
+開発はこのリポジトリで行います。設計変更の影響確認、公開前のファイル選択、MCP の設定については [Desktop](docs/desktop.md) を参照してください。

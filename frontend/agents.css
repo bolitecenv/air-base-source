@@ -1,0 +1,50 @@
+.agent-panel {
+  margin-top: 18px;
+}
+.agent-panel .agent-select,
+.agent-panel .agent-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.agent-panel .agent-select {
+  align-items: end;
+}
+.agent-panel label,
+.agent-panel .agent-row > div {
+  flex: 1;
+}
+.agent-panel label {
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
+  color: #42546a;
+}
+.agent-panel .agent-row {
+  border-top: 1px solid #dde5eb;
+  padding: 13px 0;
+}
+.agent-panel .agent-row p {
+  margin: 4px 0 0;
+}
+.agent-panel small {
+  color: #15715a;
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.agent-panel pre {
+  white-space: pre-wrap;
+  background: #f3f6f8;
+  padding: 12px;
+  font-size: 13px;
+  line-height: 1.55;
+  max-height: 225px;
+  overflow: auto;
+}
+.agent-panel code {
+  overflow-wrap: anywhere;
+}
+.agent-panel p[role='alert'] {
+  color: #aa3926;
+}

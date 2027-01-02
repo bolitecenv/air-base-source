@@ -2,7 +2,7 @@
   "productName":"AIR BASE","version":"0.2.0","identifier":"dev.airbase.pdm",
   "build":{"frontendDist":"../../frontend/dist","beforeBuildCommand":"cd ../frontend && npm run build"},
   "app":{"withGlobalTauri":true,"windows":[{"title":"AIR BASE","width":1270,"height":850,"minWidth":860,"minHeight":600}],
-    "security":{"csp":"default-src 'self' ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' blob: data: ipc: http://ipc.localhost; object-src 'none'; frame-src 'none'"}},
+    "security":{"csp":"script-src 'self' 'wasm-unsafe-eval'; default-src 'self' ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' blob: data: ipc: http://ipc.localhost https://api.github.com https://raw.githubusercontent.com; object-src 'none'; frame-src 'none'"}},
   "plugins":{"deep-link":{"desktop":{"schemes":["airbase"]}}},
   "bundle":{"active":true,"targets":["app"]}
 }

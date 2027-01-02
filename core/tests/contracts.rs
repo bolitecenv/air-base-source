@@ -89,9 +89,18 @@ fn dependencies_bom_and_missing_inputs() {
         qty: 2,
         spare: 1,
         supplier: "vendor".into(),
+        unit: String::new(),
+        reference: String::new(),
+        original_supplier: String::new(),
+        purchase_url: String::new(),
     };
     m.parts = vec![part.clone(), part];
     assert_eq!(bom(&m, 3).unwrap()["mbom"][0]["qty"], 14);
+    m.parts[1].reference = "line 2".into();
+    assert_eq!(bom(&m, 3).unwrap()["mbom"].as_array().unwrap().len(), 2);
+    m.parts[1].reference.clear();
+    m.parts[1].unit = "袋".into();
+    assert_eq!(bom(&m, 3).unwrap()["mbom"].as_array().unwrap().len(), 2);
     let third = hashes(d, &m).unwrap();
     assert_ne!(after["c-sc"], third["c-sc"]);
     assert_eq!(after["a-sc"], third["a-sc"]);
@@ -240,4 +249,34 @@ fn catalog_and_git_are_local() {
     assert_eq!(run(&["list"])[0]["id"], info["manifest"]["id"]);
     assert!(sync(d, "pull", "").is_err());
     assert!(clone_repo(d, "file:///tmp/test").is_err());
+}
+
+#[test]
+fn working_copy_keeps_public_source_only() {
+    assert_eq!(request("airbase://derive/sample").unwrap(), json!({"source":"sample"}));
+    assert!(request("airbase://derive/a/b").is_err());
+    assert!(publish_from("A", "B", "x&publish").is_err());
+    assert!(publish_from("My build", "B", "sample").unwrap().contains("/publish?from=sample#title=My+build"));
+    let dir = tempdir().unwrap();
+    fs::create_dir(dir.path().join("firmware")).unwrap();
+    fs::write(dir.path().join("firmware/main.cpp"), "int main(){}").unwrap();
+    fs::write(dir.path().join("check.cpp"), "").unwrap();
+    assert_eq!(detect(dir.path()).unwrap().len(), 1);
+}
+
+#[test]
+fn cad_index_is_scoped_to_the_module() {
+    let tmp = tempdir().unwrap();
+    let base = tmp.path();
+    fs::create_dir_all(base.join("cad/sub")).unwrap();
+    for path in ["cad/p.STEP","cad/sub/q.stp","cad/r.dxf","cad/a.sc","cad/z.sc.bak","other.step","cad/x.cpp"] {
+        fs::write(base.join(path), "").unwrap();
+    }
+    let x=Module {id:"cad".into(),path:"cad".into(),provider:"code".into(),depends_on:vec![]};
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(base.join("other.step"), base.join("cad/link.step")).unwrap();
+    assert_eq!(cad_files(base,&x).unwrap(),["cad/a.sc","cad/p.STEP","cad/r.dxf","cad/sub/q.stp"]);
+    for rel in ["other.step","cad/link.step","cad/../other.step","cad/x.cpp"] {
+        assert!(open_cad(base,&x,rel).is_err());
+    }
 }

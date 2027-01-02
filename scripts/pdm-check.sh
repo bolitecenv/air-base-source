@@ -25,8 +25,11 @@ docker run --rm -v "$sdk:/AIR-BASE/sdk:ro" -v "$PWD/core:/AIR-BASE/core:ro" \
   '
 docker run --rm -v "$sdk:/AIR-BASE/sdk:ro" -v "$PWD/frontend:/src:ro" \
   -w /AIR-BASE/frontend node:22-alpine sh -ec '
-    cp /src/package*.json /src/.npmrc /src/tsconfig.json /src/*.tsx /src/*.css /src/index.html .
+    cp /src/package*.json /src/.npmrc /src/tsconfig.json /src/*.tsx /src/*.css /src/index.html /src/vite.config.mjs .
     npm ci --no-audit --no-fund
     npm run build
+    cp /src/Design.tsx Design.ts
+    cp /src/tests/design.mjs .
+    node --experimental-strip-types --test design.mjs
     node --experimental-strip-types --test /AIR-BASE/sdk/typescript/*.test.mjs
   '

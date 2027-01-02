@@ -4,9 +4,28 @@ use serde_json::json;
 fn main() -> Result<()> {
     let a: Vec<_> = std::env::args().skip(1).collect();
     let arg = |i: usize| {
-        a.get(i).map(String::as_str).context("airbase scan|register|status|mcp|open|bom|launch|simulate|pull|push|release DIR [MODULE_ID|COUNT|TAG] · clone PARENT URL · list")
+        a.get(i).map(String::as_str).context("airbase archive-check FILE | design-check|design-guide|scan|register|status|mcp|open|bom|launch|simulate|pull|push|release DIR [MODULE_ID|COUNT|TAG] · clone PARENT URL · list")
     };
     let cmd = arg(0)?;
+    if matches!(cmd, "help" | "--help" | "-h") {
+        println!("{}\nairbase design-guide | archive-check FILE | design-check DIR | status DIR | mcp DIR",intent::HINT);
+        return Ok(());
+    }
+    if cmd == "archive-check" {
+        let bytes = read(std::path::Path::new(arg(1)?), 64 * 1024 * 1024)?;
+        println!(
+            "{}",
+            archive::check(&bytes).with_context(|| format!(
+                "{} skill://air-pcb-integration/SKILL.md",
+                intent::HINT
+            ))?
+        );
+        return Ok(());
+    }
+    if cmd == "design-guide" {
+        println!("{}", serde_json::to_string_pretty(&intent::guide())?);
+        return Ok(());
+    }
     if cmd == "list" {
         println!("{}", recent()?);
         return Ok(());
@@ -16,6 +35,15 @@ fn main() -> Result<()> {
     }
     let base = root(arg(1)?)?;
     let result = match cmd {
+        "design-check" => intent::check(
+            &base,
+            load(&base)?
+                .0
+                .extra
+                .get("product")
+                .unwrap_or(&serde_json::Value::Null),
+            None,
+        )?,
         "scan" => json!(detect(&base)?),
         "status" => inspect(&base)?,
         "register" => {

@@ -156,6 +156,14 @@ pub fn request(raw: &str) -> Result<Value> {
         "Invalid link"
     );
     match u.host_str() {
+        Some("derive") => {
+            let slug = u.path().trim_start_matches('/');
+            ensure!(
+                valid_source(slug) && u.query().is_none() && u.fragment().is_none(),
+                "Invalid source"
+            );
+            Ok(json!({"source":slug}))
+        }
         Some("open") => {
             let repo = github(&format!("https://github.com{}", u.path()))?;
             Ok(json!({"repo":repo}))
@@ -202,13 +210,22 @@ pub fn open_external(target: &str, app: Option<&str>) -> Result<()> {
     output(c.arg(target))?;
     Ok(())
 }
+fn valid_source(s: &str) -> bool {
+    !matches!(s, "" | "." | "..")
+        && s.len() <= 160
+        && s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b))
+}
 pub fn publish(title: &str, description: &str) -> Result<String> {
+    publish_from(title, description, "")
+}
+pub fn publish_from(title: &str, description: &str, source: &str) -> Result<String> {
     ensure!(
         title.chars().count() <= 120 && description.chars().count() <= 500,
         "下書きが長すぎます"
     );
     let mut hub = Url::parse(
-        &env::var("AIR_BASE_HUB_URL").unwrap_or_else(|_| "http://localhost:25173".into()),
+        &env::var("AIR_BASE_HUB_URL").unwrap_or_else(|_| "https://air-base-hub.com".into()),
     )?;
     ensure!(
         hub.scheme() == "https"
@@ -217,6 +234,10 @@ pub fn publish(title: &str, description: &str) -> Result<String> {
     );
     hub.set_path(air_sdk::PUBLISH_PATH);
     hub.set_query(None);
+    if !source.is_empty() {
+        ensure!(valid_source(source), "元作品の掲載 URL を確認してください");
+        hub.query_pairs_mut().append_pair("from", source);
+    }
     hub.set_fragment(Some(
         &url::form_urlencoded::Serializer::new(String::new())
             .append_pair("title", title)
@@ -361,7 +382,8 @@ pub fn launch(base: &Path, m: &Manifest, id: &str, simulate: bool) -> Result<Str
     ensure!(p.exists(), "対象がありません");
     let file = p.to_str().context("UTF-8 path required")?;
     if simulate || x.provider == "air-sim" {
-        let args = simulation_args(base, m, x)?;
+        let mut args = simulation_args(base, m, x)?;
+        let _snapshot = current_design(&mut args)?;
         let mut cmd = products::sim_cmd()?;
         cmd.args(&args);
         if args[0] == "web" {
@@ -381,4 +403,85 @@ pub fn launch(base: &Path, m: &Manifest, id: &str, simulate: bool) -> Result<Str
         _ => bail!("対応する設計ファイルを選択してください"),
     };
     Ok("開きました".into())
+}
+
+/// Discover neutral exchange files inside tracked folders without rewriting
+/// the manifest or changing any dependency or BOM identifiers.
+pub fn cad_files(base: &Path, module: &Module) -> Result<Vec<String>> {
+    let path = within(base, &module.path)?;
+    let mut entries = Vec::new();
+    if path.is_dir() {
+        files(base, &path, &mut entries)?;
+    } else if path.is_file() {
+        entries.push(module.path.clone());
+    }
+    entries.retain(|name| {
+        matches!(
+            name.rsplit_once('.')
+                .map(|(_, ext)| ext.to_ascii_lowercase())
+                .as_deref(),
+            Some("step" | "stp" | "sc" | "dxf")
+        )
+    });
+    entries.sort();
+    Ok(entries)
+}
+
+pub fn open_cad(base: &Path, module: &Module, rel: &str) -> Result<String> {
+    let path = within(base, rel)?;
+    ensure!(
+        path.is_file() && cad_files(base, module)?.iter().any(|v| v == rel),
+        "登録された設計データのファイルを選んでください"
+    );
+    if rel.to_ascii_lowercase().ends_with(".dxf") {
+        ensure!(cfg!(target_os = "macos"), "Finder は macOS 専用です");
+        output(Command::new("open").arg("-R").arg(path))?;
+        Ok("Finder で図面を選択しました".into())
+    } else {
+        open_external(
+            path.to_str().context("UTF-8 path required")?,
+            Some("SolidCraft"),
+        )?;
+        Ok(format!("SolidCraft に渡しました · {rel}"))
+    }
+}
+
+/// Keep the snapshot alive until air-sim has exited. Its own manifest and
+/// checksums are passed through unchanged for validation by Virtual Platform.
+pub struct SimInput(tempfile::NamedTempFile);
+pub fn current_design(args: &mut [String]) -> Result<Option<SimInput>> {
+    let i = if args.first().is_some_and(|v| v == "web") {
+        2
+    } else {
+        1
+    };
+    let path = args.get_mut(i).context("missing archive")?;
+    let mut z = zip::ZipArchive::new(std::fs::File::open(&*path)?)?;
+    if !z.file_names().any(|p| p.starts_with("history/")) {
+        return Ok(None);
+    }
+    ensure!(z.len() <= 10000, "too many EDA entries");
+    let mut temp = SimInput(tempfile::Builder::new().suffix(".air-eda.zip").tempfile()?);
+    let mut out = zip::ZipWriter::new(temp.0.as_file_mut());
+    let mut size = 0u64;
+    for j in 0..z.len() {
+        let item = z.by_index_raw(j)?;
+        if item.name().starts_with("history/") {
+            continue;
+        }
+        size = size.saturating_add(item.size().max(item.compressed_size()));
+        ensure!(
+            size <= 256 * 1024 * 1024 && item.enclosed_name().is_some(),
+            "invalid EDA archive"
+        );
+        out.raw_copy_file(item)?;
+    }
+    out.finish()?;
+    *path = temp
+        .0
+        .path()
+        .to_str()
+        .context("UTF-8 path required")?
+        .to_owned();
+    Ok(Some(temp))
 }

@@ -8,6 +8,7 @@ cargo | aho-corasick | 1.1.5 | Unlicense OR MIT
 cargo | alloc-no-stdlib | 3.0.0 | BSD-3-Clause
 cargo | alloc-stdlib | 0.3.0 | BSD-3-Clause
 cargo | anyhow | 1.0.105 | MIT OR Apache-2.0
+cargo | arbitrary | 1.5.0 | MIT OR Apache-2.0
 cargo | async-channel | 2.5.0 | Apache-2.0 OR MIT
 cargo | atk | 0.19.0 | MIT
 cargo | atk-sys | 0.19.0 | MIT
@@ -16,9 +17,11 @@ cargo | autocfg | 1.5.2 | Apache-2.0 OR MIT
 cargo | base64 | 0.21.7 | MIT OR Apache-2.0
 cargo | base64 | 0.22.1 | MIT OR Apache-2.0
 cargo | base64 | 0.23.1 | MIT OR Apache-2.0
+cargo | base64ct | 1.8.3 | Apache-2.0 OR MIT
 cargo | bit-set | 0.11.1 | Apache-2.0 OR MIT
 cargo | bit-vec | 0.10.2 | Apache-2.0 OR MIT
 cargo | bitflags | 2.13.3 | MIT OR Apache-2.0
+cargo | bitflags | 2.13.4 | MIT OR Apache-2.0
 cargo | block-buffer | 0.10.4 | MIT OR Apache-2.0
 cargo | block-buffer | 0.12.3 | MIT OR Apache-2.0
 cargo | block2 | 0.6.2 | MIT
@@ -41,6 +44,7 @@ cargo | cfg-if | 1.0.5 | MIT OR Apache-2.0
 cargo | combine | 4.6.10 | MIT
 cargo | concurrent-queue | 2.5.0 | Apache-2.0 OR MIT
 cargo | const-oid | 0.10.3 | Apache-2.0 OR MIT
+cargo | const-oid | 0.9.6 | Apache-2.0 OR MIT
 cargo | const-random | 0.1.20 | MIT OR Apache-2.0
 cargo | const-random-macro | 0.1.18 | MIT OR Apache-2.0
 cargo | cookie | 0.18.4 | MIT OR Apache-2.0
@@ -58,12 +62,18 @@ cargo | crypto-common | 0.1.7 | MIT OR Apache-2.0
 cargo | crypto-common | 0.2.2 | MIT OR Apache-2.0
 cargo | cssparser | 0.38.0 | MPL-2.0
 cargo | cssparser-macros | 0.7.1 | MPL-2.0
+cargo | csv | 1.4.0 | Unlicense/MIT
+cargo | csv-core | 0.1.13 | Unlicense/MIT
 cargo | ctor | 1.0.15 | Apache-2.0 OR MIT
+cargo | curve25519-dalek | 4.1.4 | BSD-3-Clause
+cargo | curve25519-dalek-derive | 0.1.1 | MIT/Apache-2.0
 cargo | darling | 0.24.1 | MIT
 cargo | darling_core | 0.24.1 | MIT
 cargo | darling_macro | 0.24.1 | MIT
 cargo | dbus | 0.9.12 | Apache-2.0/MIT
+cargo | der | 0.7.10 | Apache-2.0 OR MIT
 cargo | deranged | 0.5.9 | MIT OR Apache-2.0
+cargo | derive_arbitrary | 1.5.0 | MIT OR Apache-2.0
 cargo | derive_more | 2.1.1 | MIT
 cargo | derive_more-impl | 2.1.1 | MIT
 cargo | digest | 0.10.7 | MIT OR Apache-2.0
@@ -81,6 +91,8 @@ cargo | dtoa | 1.0.11 | MIT OR Apache-2.0
 cargo | dtoa-short | 0.3.5 | MPL-2.0
 cargo | dunce | 1.0.5 | CC0-1.0 OR MIT-0 OR Apache-2.0
 cargo | dyn-clone | 1.0.20 | MIT OR Apache-2.0
+cargo | ed25519 | 2.2.3 | Apache-2.0 OR MIT
+cargo | ed25519-dalek | 2.2.0 | BSD-3-Clause
 cargo | embed-resource | 3.0.12 | MIT
 cargo | embed_plist | 1.2.2 | MIT OR Apache-2.0
 cargo | equivalent | 1.0.3 | Apache-2.0 OR MIT
@@ -92,6 +104,7 @@ cargo | fallible-iterator | 0.3.0 | MIT/Apache-2.0
 cargo | fallible-streaming-iterator | 0.1.9 | MIT/Apache-2.0
 cargo | fastrand | 2.5.0 | Apache-2.0 OR MIT
 cargo | fdeflate | 0.3.7 | MIT OR Apache-2.0
+cargo | fiat-crypto | 0.2.9 | MIT OR Apache-2.0 OR BSD-1-Clause
 cargo | field-offset | 0.3.8 | MIT OR Apache-2.0
 cargo | find-msvc-tools | 0.1.18 | MIT OR Apache-2.0
 cargo | flate2 | 1.2.0 | MIT OR Apache-2.0
@@ -117,6 +130,7 @@ cargo | gdkwayland-sys | 0.19.0 | MIT
 cargo | gdkx11 | 0.19.0 | MIT
 cargo | gdkx11-sys | 0.19.0 | MIT
 cargo | generic-array | 0.14.7 | MIT
+cargo | getrandom | 0.2.17 | MIT OR Apache-2.0
 cargo | getrandom | 0.3.4 | MIT OR Apache-2.0
 cargo | getrandom | 0.4.4 | MIT OR Apache-2.0
 cargo | gio | 0.22.11 | MIT
@@ -165,7 +179,9 @@ cargo | jni-sys | 0.3.1 | MIT OR Apache-2.0
 cargo | jni-sys | 0.4.1 | MIT OR Apache-2.0
 cargo | jni-sys-macros | 0.4.1 | MIT OR Apache-2.0
 cargo | js-sys | 0.3.108 | MIT OR Apache-2.0
+cargo | js-sys | 0.3.109 | MIT OR Apache-2.0
 cargo | json-patch | 5.0.0 | MIT/Apache-2.0
+cargo | jsonc-parser | 0.29.0 | MIT
 cargo | jsonptr | 0.8.2 | MIT OR Apache-2.0
 cargo | keyboard-types | 0.8.3 | MIT OR Apache-2.0
 cargo | libappindicator | 0.10.0 | Apache-2.0 OR MIT
@@ -228,6 +244,7 @@ cargo | phf_generator | 0.14.0 | MIT
 cargo | phf_macros | 0.14.0 | MIT
 cargo | phf_shared | 0.14.0 | MIT
 cargo | pin-project-lite | 0.2.19 | Apache-2.0 OR MIT
+cargo | pkcs8 | 0.10.2 | Apache-2.0 OR MIT
 cargo | pkg-config | 0.3.34 | MIT OR Apache-2.0
 cargo | plist | 1.11.1 | MIT
 cargo | png | 0.18.1 | MIT OR Apache-2.0
@@ -240,6 +257,7 @@ cargo | quick-xml | 0.43.0 | MIT
 cargo | quote | 1.0.47 | MIT OR Apache-2.0
 cargo | r-efi | 5.3.0 | MIT OR Apache-2.0 OR LGPL-2.1-or-later
 cargo | r-efi | 7.2.0 | MIT OR Apache-2.0 OR LGPL-2.1-or-later
+cargo | rand_core | 0.6.4 | MIT OR Apache-2.0
 cargo | raw-window-handle | 0.6.2 | MIT OR Apache-2.0 OR Zlib
 cargo | redox_syscall | 0.5.18 | MIT
 cargo | redox_users | 0.5.3 | MIT
@@ -254,6 +272,7 @@ cargo | rustc-hash | 2.1.5 | Apache-2.0 OR MIT
 cargo | rustc_version | 0.4.1 | MIT OR Apache-2.0
 cargo | rustix | 1.1.7 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
 cargo | rustversion | 1.0.23 | MIT OR Apache-2.0
+cargo | ryu | 1.0.23 | Apache-2.0 OR BSL-1.0
 cargo | same-file | 1.0.6 | Unlicense/MIT
 cargo | schemars | 0.8.22 | MIT
 cargo | schemars_derive | 0.8.22 | MIT
@@ -266,6 +285,7 @@ cargo | serde_core | 1.0.230 | MIT OR Apache-2.0
 cargo | serde_derive | 1.0.230 | MIT OR Apache-2.0
 cargo | serde_derive_internals | 0.29.1 | MIT OR Apache-2.0
 cargo | serde_json | 1.0.157 | MIT OR Apache-2.0
+cargo | serde_json | 1.0.158 | MIT OR Apache-2.0
 cargo | serde_repr | 0.1.21 | MIT OR Apache-2.0
 cargo | serde_spanned | 1.1.3 | MIT OR Apache-2.0
 cargo | serde_with | 3.25.0 | MIT OR Apache-2.0
@@ -276,6 +296,7 @@ cargo | servo_arc | 0.5.0 | MIT OR Apache-2.0
 cargo | sha2 | 0.10.9 | MIT OR Apache-2.0
 cargo | sha2 | 0.11.3 | MIT OR Apache-2.0
 cargo | shlex | 2.0.1 | MIT OR Apache-2.0
+cargo | signature | 2.2.0 | Apache-2.0 OR MIT
 cargo | simd-adler32 | 0.3.10 | MIT
 cargo | siphasher | 1.0.6 | MIT OR Apache-2.0
 cargo | sirocco | 0.4.3 | MIT OR Apache-2.0
@@ -284,14 +305,17 @@ cargo | smallvec | 1.16.7 | MIT OR Apache-2.0
 cargo | socket2 | 0.6.7 | MIT OR Apache-2.0
 cargo | soup3 | 0.9.0 | MIT
 cargo | soup3-sys | 0.9.0 | MIT
+cargo | spki | 0.7.3 | Apache-2.0 OR MIT
 cargo | stable_deref_trait | 1.2.1 | MIT OR Apache-2.0
 cargo | static_vcruntime | 3.0.0 | MIT OR Apache-2.0 OR Zlib
 cargo | string_cache | 0.11.0 | MIT OR Apache-2.0
 cargo | string_cache_codegen | 0.11.2 | MIT OR Apache-2.0
 cargo | strsim | 0.11.1 | MIT
+cargo | subtle | 2.6.1 | BSD-3-Clause
 cargo | swift-rs | 1.0.9 | MIT OR Apache-2.0
 cargo | syn | 2.0.119 | MIT OR Apache-2.0
 cargo | syn | 3.0.12 | MIT OR Apache-2.0
+cargo | syn | 3.0.14 | MIT OR Apache-2.0
 cargo | sync_wrapper | 1.0.3 | Apache-2.0
 cargo | synstructure | 0.14.0 | MIT
 cargo | system-deps | 7.0.8 | MIT OR Apache-2.0
@@ -347,6 +371,7 @@ cargo | urlpattern | 0.6.0 | MIT
 cargo | utf8_iter | 1.1.0 | Apache-2.0 OR MIT
 cargo | utf_types | 1.0.0 | Apache-2.0 OR MIT
 cargo | uuid | 1.30.0 | Apache-2.0 OR MIT
+cargo | uuid | 1.30.1 | Apache-2.0 OR MIT
 cargo | vcpkg | 0.2.15 | MIT/Apache-2.0
 cargo | version-compare | 0.2.2 | MIT
 cargo | version_check | 0.9.5 | MIT/Apache-2.0
@@ -357,10 +382,14 @@ cargo | want | 0.3.2 | MIT
 cargo | wasi | 0.11.1+wasi-snapshot-preview1 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
 cargo | wasip2 | 1.0.4+wasi-0.2.12 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
 cargo | wasm-bindgen | 0.2.131 | MIT OR Apache-2.0
+cargo | wasm-bindgen | 0.2.132 | MIT OR Apache-2.0
 cargo | wasm-bindgen-futures | 0.4.81 | MIT OR Apache-2.0
 cargo | wasm-bindgen-macro | 0.2.131 | MIT OR Apache-2.0
+cargo | wasm-bindgen-macro | 0.2.132 | MIT OR Apache-2.0
 cargo | wasm-bindgen-macro-support | 0.2.131 | MIT OR Apache-2.0
+cargo | wasm-bindgen-macro-support | 0.2.132 | MIT OR Apache-2.0
 cargo | wasm-bindgen-shared | 0.2.131 | MIT OR Apache-2.0
+cargo | wasm-bindgen-shared | 0.2.132 | MIT OR Apache-2.0
 cargo | wasm-streams | 0.5.0 | MIT OR Apache-2.0
 cargo | web-sys | 0.3.108 | MIT OR Apache-2.0
 cargo | web-time | 1.1.0 | MIT OR Apache-2.0
@@ -413,11 +442,14 @@ cargo | zerocopy | 0.8.66 | BSD-2-Clause OR Apache-2.0 OR MIT
 cargo | zerocopy-derive | 0.8.66 | BSD-2-Clause OR Apache-2.0 OR MIT
 cargo | zerofrom | 0.1.8 | Unicode-3.0
 cargo | zerofrom-derive | 0.1.8 | Unicode-3.0
+cargo | zeroize | 1.9.2 | Apache-2.0 OR MIT
 cargo | zerotrie | 0.2.5 | Unicode-3.0
 cargo | zerovec | 0.11.9 | Unicode-3.0
 cargo | zerovec-derive | 0.11.7 | Unicode-3.0
+cargo | zip | 2.6.1 | MIT
 cargo | zlib-rs | 0.6.10 | Zlib
 cargo | zmij | 1.0.23 | MIT
+cargo | zopfli | 0.8.4 | Apache-2.0
 npm | @babel/code-frame | 7.29.17 | MIT
 npm | @babel/compat-data | 7.29.17 | MIT
 npm | @babel/core | 7.29.19 | MIT
@@ -502,6 +534,8 @@ npm | @types/babel__generator | 7.27.1 | MIT
 npm | @types/babel__template | 7.4.4 | MIT
 npm | @types/babel__traverse | 7.28.0 | MIT
 npm | @types/estree | 1.0.11 | MIT
+npm | @types/node | 26.6.12 | MIT
+npm | @types/papaparse | 5.5.3 | MIT
 npm | @types/react | 19.3.3 | MIT
 npm | @types/react-dom | 19.3.0 | MIT
 npm | @types/stats.js | 0.17.4 | MIT
@@ -531,6 +565,8 @@ npm | meshoptimizer | 0.22.0 | MIT
 npm | ms | 2.1.3 | MIT
 npm | nanoid | 3.3.20 | MIT
 npm | node-releases | 2.0.69 | MIT
+npm | occt-import-js | 0.0.23 | LGPL-2.1
+npm | papaparse | 5.5.3 | MIT
 npm | picocolors | 1.1.1 | ISC
 npm | picomatch | 4.0.7 | MIT
 npm | postcss | 8.5.35 | MIT
@@ -543,8 +579,10 @@ npm | scheduler | 0.28.0 | MIT
 npm | semver | 6.3.2 | ISC
 npm | source-map-js | 1.3.0 | BSD-3-Clause
 npm | three | 0.180.0 | MIT
+npm | three-mesh-bvh | 0.10.1 | MIT
 npm | tinyglobby | 0.2.17 | MIT
 npm | typescript | 5.9.3 | Apache-2.0
+npm | undici-types | 8.9.0 | MIT
 npm | update-browserslist-db | 1.4.0 | MIT
 npm | vite | 6.4.6 | MIT
 npm | yallist | 3.1.1 | ISC

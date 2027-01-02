@@ -35,6 +35,14 @@ fn invoke(mut command: Command, name: &'static str, args: Value) -> Result<Value
                     if res["id"] != id {
                         continue;
                     }
+                    if name == "inspect_design"
+                        && res["result"]["isError"] == true
+                        && res["result"]["content"][0]["text"]
+                            .as_str()
+                            .is_some_and(|s| s.starts_with("no open design matches"))
+                    {
+                        bail!("AIR BASE から対象の .sc を SolidCraft で開いてから再試行してください");
+                    }
                     ensure!(
                         res.get("result").is_some() && res["result"]["isError"] != true,
                         "製品側 MCP がリクエストを拒否しました"
@@ -82,9 +90,20 @@ fn invoke(mut command: Command, name: &'static str, args: Value) -> Result<Value
             )?;
             receive(3)
         };
-        let _ = tx.send(work());
+        let response = work();
+        drop(input);
+        let _ = tx.send(response);
     });
     let result = rx.recv_timeout(Duration::from_secs(35));
+    // Give the stdio server time to exit normally on EOF before signalling its group.
+    if result.is_ok() {
+        for _ in 0..20 {
+            if child.try_wait()?.is_some() {
+                return result.context("MCP timeout")?;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
     #[cfg(unix)]
     if child.try_wait()?.is_none() {
         let _ = Command::new("/bin/kill")

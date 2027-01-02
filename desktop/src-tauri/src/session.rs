@@ -6,7 +6,7 @@ use std::{
     time::Duration,
 };
 #[derive(Default)]
-pub struct Session(Option<Child>);
+pub struct Session(Option<Child>, Option<airbase::SimInput>);
 impl Session {
     pub fn stop(&mut self) -> Result<()> {
         if let Some(mut c) = self.0.take() {
@@ -22,6 +22,7 @@ impl Session {
                 c.wait()?;
             }
         }
+        self.1 = None;
         Ok(())
     }
     pub fn start(&mut self, args: &[String]) -> Result<String> {
@@ -32,6 +33,8 @@ impl Session {
             );
         }
         let addr = TcpListener::bind("127.0.0.1:0")?.local_addr()?;
+        let mut args = args.to_vec();
+        self.1 = airbase::current_design(&mut args)?;
         let mut command = airbase::products::sim_cmd()?;
         command
             .args(args)

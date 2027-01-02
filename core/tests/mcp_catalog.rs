@@ -61,7 +61,7 @@ fn worktrees_search_scope_and_revocation() {
     let mut c = server(h, "--catalog");
     let schema = rpc(&mut c, "tools/list", json!({}));
     let items = schema["tools"].as_array().unwrap();
-    assert_eq!(items.len(), 14);
+    assert_eq!(items.len(), 18);
     assert!(items
         .iter()
         .all(|x| x["annotations"]["readOnlyHint"] == true));
@@ -280,4 +280,194 @@ fn development_context_preview_and_opt_in() {
         assert_eq!(result["sdks"].as_array().unwrap().len(), 5);
         assert_eq!(result["projects"][0]["slug"], "esp32s3-smart-co2-monitor");
     }
+}
+
+#[test]
+fn board_scoped_review_stdio() {
+    use zip::{write::SimpleFileOptions, ZipWriter};
+    let h = tempdir().unwrap();
+    let d = h.path().join("boards");
+    fs::create_dir(&d).unwrap();
+    let mut z = ZipWriter::new(fs::File::create(d.join("board.air-eda.zip")).unwrap());
+    for (filename, v) in [
+        (
+            "board.json",
+            json!({"parts":[{"refdes":"J1","footprint_ref":"usb"}]}),
+        ),
+        (
+            "schematic/main.json",
+            json!({"components":[{"refdes":"J1","id":"j","value":"C"}],"nets":[{"name":"TX","endpoints":[{"component_id":"j","pin":"2"}]}]}),
+        ),
+    ] {
+        z.start_file(filename, SimpleFileOptions::default())
+            .unwrap();
+        z.write_all(v.to_string().as_bytes()).unwrap();
+    }
+    z.finish().unwrap();
+    let mut g = ZipWriter::new(fs::File::create(d.join("gerber.zip")).unwrap());
+    for ext in ["gtl", "gbl", "gm1", "drl"] {
+        g.start_file(format!("layer.{ext}"), SimpleFileOptions::default())
+            .unwrap();
+        g.write_all(b"fixture").unwrap();
+    }
+    g.finish().unwrap();
+    fs::write(d.join("bom.csv"), "Designator,Value\nJ1,C\n").unwrap();
+    fs::write(d.join("a.bin"), b"firmware").unwrap();
+    fs::write(d.join("a.scenario.json"), "{}").unwrap();
+    register(h.path(), &d);
+    let (mut m, rev) = airbase::load(&d).unwrap();
+    let ids: Vec<_> = m
+        .modules
+        .iter()
+        .filter(|x| x.provider != "air-sim")
+        .map(|x| x.id.clone())
+        .collect();
+    m.modules
+        .iter_mut()
+        .find(|x| x.provider == "air-sim")
+        .unwrap()
+        .depends_on = ids;
+    let files = json!({"board":"board.air-eda.zip","bom":"bom.csv"});
+    m.extra.insert("product".into(),json!({"files":files,"boards":[{"id":"aux","files":files}],"plan":{
+      "gerber":"gerber.zip","assembly":"bom.csv","cpl":"bom.csv","firmware":"a.bin","scenario":"a.scenario.json",
+      "units":3,"quotes":{"J1":{"mpn":"ABC","yen":15,"stock":1,"footprint":"other"}},
+      "bindings":[{"pin":"J1.2","symbol":"DEBUG_TX","net":"RX"}]}}));
+    let before = airbase::review::review(&d, &m).unwrap()["boards"][0]["stamp"].clone();
+    m.extra.get_mut("product").unwrap()["plan"]["stamp"] = before;
+    airbase::save(&d, &m, &rev).unwrap();
+    fs::write(d.join("a.bin"), "changed").unwrap();
+    fs::write(d.join("bom.csv"), "Designator,Value\nJ1,C\nJ3,X\n").unwrap();
+    let mut child = server(h.path(), d.to_str().unwrap());
+    let report = call(&mut child, "airbase_product_review", json!({}));
+    let main = &report["boards"][0];
+    assert_eq!(main["orders"][0]["subtotal"], 45);
+    assert_eq!(main["scenarios"][0]["valid"], true);
+    for expected in [
+        "設計・出力",
+        "ファームウェア",
+        "2 個不足",
+        "DEBUG_TX",
+        "代替ランド",
+        "J3",
+    ] {
+        assert!(
+            main["findings"].to_string().contains(expected),
+            "{expected}: {main}"
+        );
+    }
+    let part = |child: &mut Child, id: &str| {
+        call(
+            child,
+            "airbase_part_impact",
+            json!({"reference":"J1","board":id}),
+        )
+    };
+    assert_eq!(
+        part(&mut child, "main")["bindings"][0]["symbol"],
+        "DEBUG_TX"
+    );
+    assert_eq!(report["boards"][1]["scenarios"], json!([]));
+    assert_eq!(part(&mut child, "main")["pins"]["J1.2"], "TX");
+    assert!(part(&mut child, "aux")["part"]["quote"].is_null());
+    assert!(part(&mut child, "other").is_null());
+    stop(child)
+}
+
+#[test]
+fn authored_design_stdio_and_updates() {
+    use zip::{write::SimpleFileOptions, ZipWriter};
+    let h = tempdir().unwrap();
+    let d = h.path().join("prototype");
+    fs::create_dir(&d).unwrap();
+    let mut z = ZipWriter::new(fs::File::create(d.join("pcb.air-eda.zip")).unwrap());
+    use sha2::{Digest, Sha256};
+    let hash = |bytes: &[u8]| format!("{:x}", Sha256::digest(bytes));
+    let mut files = json!({});
+    for (file, v) in [
+        ("board.json", json!({"parts":[{"refdes":"J1"}]})),
+        (
+            "schematic/root.json",
+            json!({"components":[{"id":"c","refdes":"J1"}],"nets":[{"name":"DATA","endpoints":[{"component_id":"c","pin":"1"}]}]}),
+        ),
+    ] {
+        files[file] = json!(hash(v.to_string().as_bytes()));
+        z.start_file(file, SimpleFileOptions::default()).unwrap();
+        z.write_all(v.to_string().as_bytes()).unwrap();
+    }
+    z.start_file("manifest.json", SimpleFileOptions::default())
+        .unwrap();
+    z.write_all(
+        json!({"files":files,"project_id":"test","format":"air-eda-project","format_version":1})
+            .to_string()
+            .as_bytes(),
+    )
+    .unwrap();
+    z.finish().unwrap();
+    let pose = json!({"offset":[0,0,2],"rotation":[0,0,0],"occurrence":"occ-2"});
+    let mech = json!({"schema":"air-eda.mechanical/1","frame":{"units":"mm"},"parts":[{"refdes":"J1","origin":[2,4]}]});
+    fs::write(d.join("pcb.mech.json"), mech.to_string()).unwrap();
+    let cad = json!({"units":"mm","features":[{"name":"Port"}],"occurrences":[{"id":2,"component":1,"parent":0,"transform":[[1,0,0,0],[0,1,0,0],[0,0,1,0],[0,0,2,1]]}]});
+    fs::write(d.join("shell.sc"), cad.to_string()).unwrap();
+    let boards:Vec<_>=["main","panel","sensor","other"].iter().map(|id|json!({"id":id,"name":id,"files":{"board":"pcb.air-eda.zip"},"pose":{"offset":[0,0,0],"rotation":[0,0,0]}})).collect();
+    let link = |a: &str, b: &str| json!({"id":a,"kind":"cable","from":{"board":a,"pin":"J1.1","net":"DATA"},"to":{"board":b,"pin":"J1.1","net":"DATA"}});
+    let mut v = json!({"version":1,"boards":boards,"links":[link("main","panel"),link("panel","sensor"),link("sensor","main")]});
+    v["boards"][0]["pose"] = pose;
+    v["boards"][0]["files"]["cad"] = json!("shell.sc");
+    v["boards"][0]["files"]["mech"] = json!("pcb.mech.json");
+    v["boards"][0]["constraints"] = json!([{"ref":"J1","target":"port","feature":"Port","axis":"xyz","at":[2,4,2],"tolerance":0.1}]);
+    for key in ["pcb.air-eda.zip", "pcb.mech.json", "shell.sc"] {
+        v["hashes"][key] = json!(hash(&fs::read(d.join(key)).unwrap()));
+    }
+    let path = d.join("air-design.json");
+    fs::write(&path, v.to_string()).unwrap();
+    register(h.path(), &d);
+    let original = fs::read(d.join(".airbase/project.json")).unwrap();
+    let mut c = server(h.path(), d.to_str().unwrap());
+    let guide = call(&mut c, "airbase_design_guide", json!({}));
+    assert_eq!(guide["example"]["version"], 1);
+    let result = call(&mut c, "airbase_design_check", json!({}));
+    assert_eq!(result["sync"], false);
+    assert_eq!(result["issues"], json!([]));
+    assert_eq!(result["affected"], json!([]));
+    let stamp = result["watch"].clone();
+    let part = call(
+        &mut c,
+        "airbase_part_impact",
+        json!({"board":"main","reference":"J1"}),
+    );
+    assert_eq!(
+        part["affected"],
+        json!(["main:J1", "panel:J1", "sensor:J1"])
+    );
+    assert_eq!(part["feature"], "Port");
+    let mut draft = v.clone();
+    draft["links"][0]["to"]["net"] = json!("RX");
+    let r = call(
+        &mut c,
+        "airbase_design_check",
+        json!({"draft":draft.to_string()}),
+    );
+    assert_eq!(r["affected"], part["affected"]);
+    assert!(r["links"][0]["errors"].to_string().contains("RX"));
+    assert_eq!(fs::read_to_string(&path).unwrap(), v.to_string());
+    draft["boards"][0]["files"]["cad"] = json!("../shell.sc");
+    assert!(call(
+        &mut c,
+        "airbase_design_check",
+        json!({"draft":draft.to_string()})
+    )
+    .is_null());
+    v["hashes"] = result["hashes"].clone();
+    v["boards"][0]["pose"]["offset"][2] = json!(5);
+    fs::write(&path, v.to_string()).unwrap();
+    fs::write(d.join("shell.sc"), cad.to_string() + " ").unwrap();
+    let r = call(&mut c, "airbase_design_check", json!({}));
+    assert_ne!(r["watch"], stamp);
+    assert_eq!(r["sync"], true);
+    let issues = r["issues"].to_string();
+    for t in ["3.000", "CAD 配置", "shell.sc"] {
+        assert!(issues.contains(t), "{issues}")
+    }
+    assert_eq!(original, fs::read(d.join(".airbase/project.json")).unwrap());
+    stop(c);
 }

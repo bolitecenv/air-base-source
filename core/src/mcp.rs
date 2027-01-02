@@ -4,6 +4,9 @@ use std::io::BufRead;
 fn tools(multi: bool) -> Value {
     let mut a = vec![];
     for (name, description, props, required) in [
+        ("airbase_design_check","Validate air-design.json or a draft JSON string against CAD, PCB and inter-board pins. Returns review items and file hashes, never writes.",json!({"draft":{"type":"string"}}),json!([])),
+        ("airbase_product_review","Before editing use AIR DEV MCP recommend_design_skills. Read per-board BOM, sourcing, production checks, schematic pin maps, firmware and Virtual Platform inputs. No CAD collision check or approval.",json!({}),json!([])),
+        ("airbase_part_impact","Look up one reference within one board including connected pins and checks. Use board IDs from airbase_product_review.",json!({"board":{"type":"string"},"reference":{"type":"string"}}),json!(["board","reference"])),
         (
             "airbase_schematic_live",
             "Read the linked AIR EDA schematic sheet and pin anchors",
@@ -81,6 +84,11 @@ fn tools(multi: bool) -> Value {
     }
     for (name, description, props) in [
         (
+            "airbase_design_guide",
+            "When creating or editing CAD, PCB or harnesses, get the design intent skill, schema and example for air-design.json.",
+            json!({}),
+        ),
+        (
             "airbase_projects",
             "List projects in this scope. Search title, UUID, module ID, provider or path.",
             json!({"query":{"type":"string"}}),
@@ -102,6 +110,92 @@ fn tools(multi: bool) -> Value {
 }
 pub fn call(base: &Path, name: &str, a: &Value) -> Result<Value> {
     let (m, _) = load(base)?;
+    if name == "airbase_design_check" {
+        return intent::check(
+            base,
+            m.extra.get("product").unwrap_or(&Value::Null),
+            a["draft"].as_str(),
+        );
+    }
+    if name == "airbase_product_review" {
+        return review::review(base, &m);
+    }
+    if name == "airbase_part_impact" {
+        let report = review::review(base, &m)?;
+        let b = report["boards"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|x| x["id"] == a["board"])
+            .context("Unknown board")?;
+        let r = a["reference"]
+            .as_str()
+            .filter(|s| !s.is_empty())
+            .context("reference required")?;
+        let part = b["parts"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|p| p["ref"] == r);
+        let findings: Vec<_> = b["findings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|x| {
+                x["reference"].as_str().is_some_and(|v| {
+                    v.split(", ")
+                        .any(|p| p == r || p.starts_with(&format!("{r}.")))
+                })
+            })
+            .collect();
+        ensure!(part.is_some() || !findings.is_empty(), "Unknown reference");
+        let pins: BTreeMap<_, _> = b["stamp"]["pins"]
+            .as_object()
+            .unwrap()
+            .iter()
+            .filter(|(k, _)| k.starts_with(&format!("{r}.")))
+            .collect();
+        let bindings: Vec<_> = b["bindings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|m| {
+                m["pin"]
+                    .as_str()
+                    .is_some_and(|p| p.starts_with(&format!("{r}.")))
+            })
+            .collect();
+        let seed = format!("{}:{r}", a["board"].as_str().unwrap());
+        let issues: Vec<_> = report["intent"]["issues"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|i| i["item"] == seed || i["item"] == a["board"])
+            .collect();
+        let links = report["intent"]["links"]
+            .as_array()
+            .map(Vec::as_slice)
+            .unwrap_or_default();
+        let scope = intent::propagate(links, [seed.clone()].into_iter().collect());
+        let related: Vec<_> = links
+            .iter()
+            .filter(|l| {
+                scope.contains(&format!(
+                    "{}:{}",
+                    l["from"]["board"].as_str().unwrap_or(""),
+                    l["from"]["pin"]
+                        .as_str()
+                        .unwrap_or("")
+                        .split('.')
+                        .next()
+                        .unwrap()
+                ))
+            })
+            .collect();
+        return Ok(
+            json!({"guidance":report["guidance"],"intentIssues":issues,"affected":scope,"links":related,"intentSyncRequired":report["intent"]["sync"],"intentError":report["intent"]["error"],"feature":report["intent"]["features"][&seed],"bindings":bindings,"board":a["board"],"reference":r,"part":part,"pins":pins,"findings":findings,"scope":b["scope"]}),
+        );
+    }
     if name == "airbase_dev_discovery" {
         return dev_mcp::discover(&m, a);
     }
@@ -256,6 +350,7 @@ fn dispatch(scope: Option<&Path>, name: &str, args: &Value) -> Result<Value> {
         }
     }
     match name {
+        "airbase_design_guide" => return Ok(intent::guide()),
         "airbase_projects" => return projects(scope, args["query"].as_str().unwrap_or("").trim()),
         "airbase_products" => return Ok(products::integrations(args["probe"] == true)),
         "airbase_hub_catalog" => return products::hub_catalog(),
@@ -280,7 +375,7 @@ fn respond(scope: Option<&Path>, q: &Value) -> Option<Value> {
     let id = q.get("id")?;
     let result = match q["method"].as_str()? {
         "initialize" => {
-            json!({"protocolVersion":match q["params"]["protocolVersion"].as_str(){Some(v @ ("2024-11-05"|"2025-03-26"|"2025-06-18"|"2025-11-25"))=>v,_=>"2025-06-18"},"capabilities":{"tools":{}},"serverInfo":{"name":"airbase","version":env!("CARGO_PKG_VERSION")}})
+            json!({"instructions":intent::HINT,"protocolVersion":match q["params"]["protocolVersion"].as_str(){Some(v @ ("2024-11-05"|"2025-03-26"|"2025-06-18"|"2025-11-25"))=>v,_=>"2025-06-18"},"capabilities":{"tools":{}},"serverInfo":{"name":"airbase","version":env!("CARGO_PKG_VERSION")}})
         }
         "ping" => json!({}),
         "tools/list" => tools(scope.is_none()),
@@ -313,6 +408,9 @@ pub fn start(args: &[String]) -> Result<()> {
         args.len() == 1,
         "mcp --catalog または mcp /absolute/project/path"
     );
+    if args[0] == "--approval" {
+        return serve_requests(approval_response);
+    }
     if args[0] == "--catalog" {
         return serve_scope(None);
     }
@@ -323,6 +421,9 @@ pub fn start(args: &[String]) -> Result<()> {
     serve(&root(&args[0])?)
 }
 fn serve_scope(scope: Option<&Path>) -> Result<()> {
+    serve_requests(|q| respond(scope, q))
+}
+fn serve_requests(handler: impl Fn(&Value) -> Option<Value>) -> Result<()> {
     for line in std::io::stdin().lock().lines() {
         let Ok(v) = serde_json::from_str::<Value>(&line?) else {
             println!(
@@ -331,9 +432,54 @@ fn serve_scope(scope: Option<&Path>) -> Result<()> {
             );
             continue;
         };
-        if let Some(r) = respond(scope, &v) {
+        if let Some(r) = handler(&v) {
             println!("{r}")
         }
     }
     Ok(())
+}
+
+// Dedicated stdio profile. No catalog, path, network proxy or publication commands.
+fn approval_response(q: &Value) -> Option<Value> {
+    let id = q.get("id")?;
+    let result = match q["method"].as_str()? {
+        "initialize" => {
+            json!({"protocolVersion":match q["params"]["protocolVersion"].as_str(){Some(v @ ("2024-11-05"|"2025-03-26"|"2025-06-18"|"2025-11-25"))=>v,_=>"2025-06-18"},"capabilities":{"tools":{}},"serverInfo":{"name":"air-base-preview","version":env!("CARGO_PKG_VERSION")},"instructions":"First call AIR DEV MCP prepare_project_publication for the current publishing guide. Local preview only."})
+        }
+        "ping" => json!({}),
+        "tools/list" => {
+            json!({"tools":[{"name":"airbase_preview_publication","description":"After AIR DEV MCP prepare_project_publication, open the AIR BASE desktop approval screen for a registered project. Preview only. No approval, upload or draft. 公開承認画面を開く。","inputSchema":{"type":"object","properties":{"project":{"type":"string","description":"Exact registered title or ID"}},"required":["project"],"additionalProperties":false},"annotations":{"destructiveHint":false,"openWorldHint":true}}]})
+        }
+        "tools/call" if q["params"]["name"] == "airbase_preview_publication" => {
+            let a = &q["params"]["arguments"];
+            let result = if a.as_object().is_some_and(|o| o.len() == 1) && a["project"].is_string()
+            {
+                approval::request_preview(a["project"].as_str().unwrap())
+            } else {
+                Err(anyhow::anyhow!("Expected only project"))
+            };
+            let failed = result.is_err();
+            let text = result
+                .map(|v| v.to_string())
+                .unwrap_or_else(|e| e.to_string());
+            json!({"content":[{"type":"text","text":text}],"isError":failed})
+        }
+        _ => {
+            return Some(
+                json!({"jsonrpc":"2.0","id":id,"error":{"code":-32601,"message":"Unknown preview method"}}),
+            )
+        }
+    };
+    Some(json!({"jsonrpc":"2.0","id":id,"result":result}))
+}
+#[test]
+fn approval_profile_is_narrow() {
+    let call = |name: &str| {
+        approval_response(&json!({"id":1,"method":"tools/call","params":{"name":name,"arguments":{"project":"test","approve":true}}})).unwrap()
+    };
+    assert_eq!(call("gh_publish")["error"]["code"], -32601);
+    assert_eq!(
+        call("airbase_preview_publication")["result"]["isError"],
+        true
+    );
 }
